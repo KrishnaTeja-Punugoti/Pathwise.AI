@@ -1,0 +1,69 @@
+{
+  "brand": {
+    "name": "PathWise",
+    "tagline": "अपनी कमजोरियों को समझें। अपनी पढ़ाई की योजना बनाएं। अपना भविष्य बनाएं।"
+  },
+  "auth": {
+    "loginTitle": "PathWise में साइन इन करें",
+    "registerTitle": "अपना PathWise खाता बनाएं",
+    "fullName": "पूरा नाम",
+    "email": "ईमेल पता",
+    "password": "पासवर्ड",
+    "forgotPassword": "पासवर्ड भूल गए?",
+    "createAccount": "खाता बनाएं",
+    "noAccount": "PathWise पर नए हैं?",
+    "registerLink": "खाता बनाएं",
+    "hasAccount": "क्या पहले से खाता है?",
+    "resetDescription": "पासवर्ड रीसेट लिंक प्राप्त करने के लिए अपना ईमेल दर्ज करें।",
+    "sendResetLink": "रीसेट लिंक भेजें",
+    "resetSent": "पासवर्ड रीसेट ईमेल भेज दिया गया है।",
+    "backToLogin": "साइन इन पर वापस जाएं"
+  },
+  "nav": {
+    "overview": "अवलोकन",
+    "profile": "छात्र प्रोफ़ाइल",
+    "subjects": "विषय",
+    "studysync": "स्टडीसिंक",
+    "studyheatmap": "स्टडीहीटमैप",
+    "assistant": "AI सहायक",
+    "assessments": "मूल्यांकन",
+    "progress": "सीखने की प्रगति",
+    "skillforge": "स्किलफोर्ज",
+    "materials": "अध्ययन सामग्री",
+    "notifications": "सूचनाएं",
+    "settings": "सेटिंग्स",
+    "adminOverview": "एडमिन अवलोकन",
+    "adminStudents": "छात्र",
+    "adminSubjects": "विषय और टॉपिक",
+    "adminMaterials": "सामग्री",
+    "adminQuestions": "प्रश्न",
+    "adminAnalytics": "विश्लेषण",
+    "adminSettings": "प्लेटफ़ॉर्म सेटिंग्स"
+  },
+  "common": {
+    "lightMode": "लाइट",
+    "darkMode": "डार्क",
+    "language": "भाषा",
+    "signIn": "साइन इन",
+    "signInGoogle": "Google के साथ जारी रखें",
+    "signOut": "साइन आउट",
+    "studentPortal": "छात्र पोर्टल",
+    "adminPortal": "एडमिन पोर्टल",
+    "loading": "PathWise लोड हो रहा है...",
+    "connected": "कनेक्टेड",
+    "disconnected": "डिस्कनेक्टेड",
+    "notConfigured": "बाद में कनेक्ट होगा",
+    "refresh": "रिफ्रेश"
+  },
+  "foundation": {
+    "title": "चरण 1: फाउंडेशन और सेवा स्थिति",
+    "subtitle": "React, Tailwind CSS, FastAPI, Firebase और Cloudinary कनेक्टिविटी।",
+    "backendStatus": "FastAPI बैकएंड",
+    "firebaseStatus": "Firebase Auth और Firestore",
+    "cloudinaryStatus": "Cloudinary PDF स्टोरेज",
+    "geminiStatus": "Gemini AI सेवा",
+    "tokenTest": "बैकएंड टोकन सत्यापित करें",
+    "tokenSuccess": "बैकएंड ने Firebase ID टोकन सफलतापूर्वक सत्यापित किया।",
+    "signInHint": "बैकएंड टोकन सत्यापन जांचने के लिए साइन इन करें।"
+  }
+}

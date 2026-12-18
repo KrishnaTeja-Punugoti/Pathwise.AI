@@ -1,0 +1,69 @@
+{
+  "brand": {
+    "name": "PathWise",
+    "tagline": "Understand your weaknesses. Plan your learning. Build your future."
+  },
+  "auth": {
+    "loginTitle": "Sign in to PathWise",
+    "registerTitle": "Create your PathWise account",
+    "fullName": "Full Name",
+    "email": "Email Address",
+    "password": "Password",
+    "forgotPassword": "Forgot password?",
+    "createAccount": "Create Account",
+    "noAccount": "New to PathWise?",
+    "registerLink": "Create an account",
+    "hasAccount": "Already have an account?",
+    "resetDescription": "Enter your email address to receive a password reset link.",
+    "sendResetLink": "Send Reset Link",
+    "resetSent": "Password reset email sent. Please check your inbox.",
+    "backToLogin": "Back to Sign In"
+  },
+  "nav": {
+    "overview": "Overview",
+    "profile": "Student Profile",
+    "subjects": "Subjects",
+    "studysync": "StudySync",
+    "studyheatmap": "StudyHeatmap",
+    "assistant": "AI Assistant",
+    "assessments": "Assessments",
+    "progress": "Learning Progress",
+    "skillforge": "SkillForge",
+    "materials": "Study Materials",
+    "notifications": "Notifications",
+    "settings": "Settings",
+    "adminOverview": "Admin Overview",
+    "adminStudents": "Students",
+    "adminSubjects": "Subjects & Topics",
+    "adminMaterials": "Materials",
+    "adminQuestions": "Questions",
+    "adminAnalytics": "Analytics",
+    "adminSettings": "Platform Settings"
+  },
+  "common": {
+    "lightMode": "Light",
+    "darkMode": "Dark",
+    "language": "Language",
+    "signIn": "Sign In",
+    "signInGoogle": "Continue with Google",
+    "signOut": "Sign Out",
+    "studentPortal": "Student Portal",
+    "adminPortal": "Admin Portal",
+    "loading": "Loading PathWise...",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "notConfigured": "Not Connected (Future)",
+    "refresh": "Refresh"
+  },
+  "foundation": {
+    "title": "Phase 1: Foundation & Service Status",
+    "subtitle": "Core React, Tailwind CSS, FastAPI, Firebase, and Cloudinary connectivity.",
+    "backendStatus": "FastAPI Backend",
+    "firebaseStatus": "Firebase Auth & Firestore",
+    "cloudinaryStatus": "Cloudinary PDF Storage",
+    "geminiStatus": "Gemini AI Service",
+    "tokenTest": "Verify Backend Token",
+    "tokenSuccess": "Backend verified Firebase ID token successfully.",
+    "signInHint": "Sign in to test protected FastAPI token verification."
+  }
+}

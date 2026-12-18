@@ -1,0 +1,69 @@
+{
+  "brand": {
+    "name": "PathWise",
+    "tagline": "మీ బలహీనతలను అర్థం చేసుకోండి. మీ అభ్యాసాన్ని ప్రణాళిక చేయండి. మీ భవిష్యత్తును నిర్మించుకోండి."
+  },
+  "auth": {
+    "loginTitle": "PathWise లో సైన్ ఇన్ చేయండి",
+    "registerTitle": "మీ PathWise ఖాతాను సృష్టించండి",
+    "fullName": "పూర్తి పేరు",
+    "email": "ఇమెయిల్ చిరునామా",
+    "password": "పాస్‌వర్డ్",
+    "forgotPassword": "పాస్‌వర్డ్ మర్చిపోయారా?",
+    "createAccount": "ఖాతా సృష్టించండి",
+    "noAccount": "PathWise కు కొత్తవారా?",
+    "registerLink": "ఖాతా సృష్టించండి",
+    "hasAccount": "ఇప్పటికే ఖాతా ఉందా?",
+    "resetDescription": "పాస్‌వర్డ్ రీసెట్ లింక్ పొందడానికి మీ ఇమెయిల్‌ను నమోదు చేయండి.",
+    "sendResetLink": "రీసెట్ లింక్ పంపండి",
+    "resetSent": "పాస్‌వర్డ్ రీసెట్ ఇమెయిల్ పంపబడింది.",
+    "backToLogin": "సైన్ ఇన్‌కు తిరిగి వెళ్ళండి"
+  },
+  "nav": {
+    "overview": "అవలోకనం",
+    "profile": "విద్యార్థి ప్రొఫైల్",
+    "subjects": "విషయాలు",
+    "studysync": "స్టడీసింక్",
+    "studyheatmap": "స్టడీహీట్‌మ్యాప్",
+    "assistant": "AI సహాయకుడు",
+    "assessments": "పరీక్షలు",
+    "progress": "అభ్యాస పురోగతి",
+    "skillforge": "స్కిల్‌ఫోర్జ్",
+    "materials": "స్టడీ మెటీరియల్స్",
+    "notifications": "నోటిఫికేషన్లు",
+    "settings": "సెట్టింగ్‌లు",
+    "adminOverview": "అడ్మిన్ అవలోకనం",
+    "adminStudents": "విద్యార్థులు",
+    "adminSubjects": "విషయాలు & అంశాలు",
+    "adminMaterials": "మెటీరియల్స్",
+    "adminQuestions": "ప్రశ్నలు",
+    "adminAnalytics": "విశ్లేషణ",
+    "adminSettings": "ప్లాట్‌ఫారమ్ సెట్టింగ్‌లు"
+  },
+  "common": {
+    "lightMode": "లైట్",
+    "darkMode": "డార్క్",
+    "language": "భాష",
+    "signIn": "సైన్ ఇన్",
+    "signInGoogle": "Google తో కొనసాగండి",
+    "signOut": "సైన్ అవుట్",
+    "studentPortal": "విద్యార్థి పోర్టల్",
+    "adminPortal": "అడ్మిన్ పోర్టల్",
+    "loading": "PathWise లోడ్ అవుతోంది...",
+    "connected": "కనెక్ట్ అయింది",
+    "disconnected": "కనెక్ట్ కాలేదు",
+    "notConfigured": "తరువాత కనెక్ట్ చేయబడుతుంది",
+    "refresh": "రిఫ్రెష్"
+  },
+  "foundation": {
+    "title": "దశ 1: ఫౌండేషన్ & సేవల స్థితి",
+    "subtitle": "React, Tailwind CSS, FastAPI, Firebase మరియు Cloudinary కనెక్షన్ స్థితి.",
+    "backendStatus": "FastAPI బ్యాకెండ్",
+    "firebaseStatus": "Firebase Auth & Firestore",
+    "cloudinaryStatus": "Cloudinary PDF నిల్వ",
+    "geminiStatus": "Gemini AI సేవ",
+    "tokenTest": "బ్యాకెండ్ టోకెన్ తనిఖీ",
+    "tokenSuccess": "బ్యాకెండ్ Firebase ID టోకెన్‌ను విజయవంతంగా ధృవీకరించింది.",
+    "signInHint": "బ్యాకెండ్ టోకెన్ ధృవీకరణను పరీక్షించడానికి సైన్ ఇన్ చేయండి."
+  }
+}

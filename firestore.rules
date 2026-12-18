@@ -1,0 +1,764 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: users
+// Document ID: {userId} (must match request.auth.uid)
+// Fields:
+//   - uid: string (required, immutable, must match userId and request.auth.uid, 1-128 chars)
+//   - email: string (optional, valid email format or empty, <= 254 chars)
+//   - displayName: string (required, 1-100 chars)
+//   - role: string (required, immutable for non-admins, one of ['student', 'admin'])
+//   - educationLevel: string (optional, <= 500 chars)
+//   - institution: string (optional, <= 500 chars)
+//   - category: string (optional, <= 500 chars)
+//   - dailyStudyHours: number (optional, >= 0, <= 24)
+//   - preferredLanguage: string (optional, one of ['en', 'te', 'hi'])
+//   - learningGoals: string (optional, <= 500 chars)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: studentProfiles
+// Document ID: {userId} (must match request.auth.uid)
+// Fields:
+//   - uid: string (required, immutable, must match userId and request.auth.uid, 1-128 chars)
+//   - displayName: string (required, 1-100 chars)
+//   - email: string (optional, valid email format, <= 254 chars)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: subjects
+// Document ID: {subjectId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - name: string (required, 1-120 chars)
+//   - category: string (optional, <= 100 chars)
+//   - description: string (optional, <= 2000 chars)
+//   - isGlobal: bool (optional, only admins can set true)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: topics
+// Document ID: {topicId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - subjectId: string (required, 1-128 chars)
+//   - name: string (required, 1-120 chars)
+//   - difficulty: string (optional, one of ['beginner', 'intermediate', 'advanced'])
+//   - knowledgeLevel: string (optional, one of ['weak', 'average', 'strong'])
+//   - isGlobal: bool (optional, only admins can set true)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: assessments
+// Document ID: {assessmentId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - subjectId: string (required, 1-128 chars)
+//   - title: string (required, 1-200 chars)
+//   - score: number (required, >= 0, <= maxScore)
+//   - maxScore: number (required, > 0)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: studyPlans
+// Document ID: {planId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - subjectId: string (required, 1-128 chars)
+//   - title: string (required, 1-200 chars)
+//   - status: string (required, one of ['active', 'completed', 'archived'])
+//   - description: string (optional, <= 2000 chars)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: learningProgress
+// Document ID: {progressId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - subjectId: string (required, 1-128 chars)
+//   - percentComplete: number (required, >= 0, <= 100)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: studyMaterials
+// Document ID: {materialId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - subjectId: string (required, 1-128 chars)
+//   - name: string (required, 1-255 chars)
+//   - downloadUrl: string (required, starts with https://, <= 2048 chars)
+//   - storagePath: string (required, 1-512 chars)
+//   - size: number (required, > 0, <= 10485760)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: study_plans
+// Document ID: {planId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - title: string (required, 1-200 chars)
+//   - mode: string (required, one of ['manual', 'ai', 'adjusted'])
+//   - examDate: string (optional, <= 32 chars)
+//   - dailyHours: number (optional, >= 0.5, <= 24)
+//   - status: string (required, one of ['active', 'completed', 'archived'])
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: study_sessions
+// Document ID: {sessionId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - planId: string (optional, <= 128 chars)
+//   - subjectId: string (required, 1-128 chars)
+//   - subjectName: string (optional, <= 120 chars)
+//   - topicId: string (optional, <= 128 chars)
+//   - topicName: string (optional, <= 120 chars)
+//   - date: string (required, 10 chars, YYYY-MM-DD)
+//   - startTime: string (required, 5 chars, HH:MM)
+//   - endTime: string (required, 5 chars, HH:MM)
+//   - priority: string (required, one of ['high', 'medium', 'low'])
+//   - status: string (required, one of ['pending', 'completed', 'missed'])
+//   - source: string (optional, one of ['manual', 'ai', 'adjusted'])
+//   - notes: string (optional, <= 500 chars)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: assessment_results
+// Document ID: {resultId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - assessmentId: string (optional, <= 500 chars)
+//   - assessmentTitle: string (required, 1-200 chars)
+//   - subjectId: string (required, 1-128 chars)
+//   - subjectName: string (optional, <= 500 chars)
+//   - topicId: string (optional, <= 500 chars)
+//   - topicName: string (optional, <= 500 chars)
+//   - score: number (required, >= 0, <= maxScore)
+//   - maxScore: number (required, > 0)
+//   - accuracy: number (required, >= 0, <= 100)
+//   - incorrectQuestionNotes: string (optional, <= 500 chars)
+//   - questionDetails: list (optional, <= 25 items)
+//   - createdAt: timestamp (optional, immutable)
+//
+// Collection: uploaded_materials
+// Document ID: {materialId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - subjectId: string (optional, <= 128 chars)
+//   - subjectName: string (optional, <= 500 chars)
+//   - name: string (required, 1-255 chars)
+//   - cloudinaryPublicId: string (required, 1-512 chars)
+//   - secureUrl: string (required, starts with https://, <= 2048 chars)
+//   - fileType: string (required, must be 'application/pdf')
+//   - sizeBytes: number (required, > 0, <= 52428800)
+//   - extractedText: string (optional, <= 15000 chars)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: skills
+// Document ID: {skillId}
+// Fields:
+//   - name: string (required, 1-200 chars)
+//   - category: string (required, 1-100 chars)
+//   - level: string (optional, <= 50 chars)
+//   - roadmapSteps: list (optional, <= 50 items)
+//   - miniProjects: list (optional, <= 50 items)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: skill_progress
+// Document ID: {progressId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid, 1-128 chars)
+//   - skillId: string (required, 1-128 chars)
+//   - skillName: string (required, 1-200 chars)
+//   - category: string (required, one of ['academic', 'programming', 'technical', 'career'])
+//   - level: string (required, one of ['beginner', 'intermediate', 'advanced'])
+//   - completedSteps: number (required, >= 0, <= totalSteps)
+//   - totalSteps: number (required, >= 1)
+//   - percentComplete: number (required, >= 0, <= 100)
+//   - status: string (required, one of ['in_progress', 'completed'])
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: notifications
+// Document ID: {notificationId}
+// Fields:
+//   - userId: string (required, immutable, must match request.auth.uid for non-admins, 1-128 chars)
+//   - title: string (required, 1-120 chars)
+//   - message: string (required, 1-500 chars)
+//   - type: string (required, one of ['reminder', 'assessment', 'system'])
+//   - read: bool (required)
+//   - subjectName: string (optional, <= 120 chars)
+//   - topicName: string (optional, <= 120 chars)
+//   - scheduledDate: string (optional, <= 32 chars)
+//   - scheduledTime: string (optional, <= 16 chars)
+//   - sendEmail: bool (optional)
+//   - emailStatus: string (optional, <= 64 chars)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the user has the admin role in their user profile
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Check if user owns the resource by document ID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if user owns the existing document via its userId field
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // Verify userId matches authenticated user on create
+    function userIdUnchanged() {
+      return 'userId' in request.resource.data &&
+        request.resource.data.userId == request.auth.uid;
+    }
+
+    // Ensure userId field is not modified on update
+    function userIdNotModified() {
+      return 'userId' in request.resource.data &&
+        request.resource.data.userId == resource.data.userId;
+    }
+
+    // Verify uid matches userId and authenticated user on create
+    function uidUnchanged(userId) {
+      return 'uid' in request.resource.data &&
+        request.resource.data.uid == userId &&
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+      return 'uid' in request.resource.data &&
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate non-empty string with length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate optional string (if present, must be string within length bounds)
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        isValidString(request.resource.data[field], minLen, maxLen);
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate HTTPS URL format with length bound
+    function isValidHttpsUrl(url, maxLen) {
+      return url is string &&
+        url.size() <= maxLen &&
+        url.matches("^https://.*");
+    }
+
+    // Validate optional timestamp fields
+    function hasValidOptionalTimestamps() {
+      return (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp) &&
+        (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      return hasRequiredFields(['uid', 'displayName', 'role']) &&
+        hasOnlyAllowedFields([
+          'uid', 'email', 'displayName', 'role', 'educationLevel',
+          'institution', 'category', 'dailyStudyHours',
+          'preferredLanguage', 'learningGoals', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.uid, 1, 128) &&
+        data.uid == userId &&
+        isValidString(data.displayName, 1, 100) &&
+        data.role in ['student', 'admin'] &&
+        (!('email' in data) || data.email == '' || isValidEmail(data.email)) &&
+        isValidOptionalString('educationLevel', 0, 500) &&
+        isValidOptionalString('institution', 0, 500) &&
+        isValidOptionalString('category', 0, 500) &&
+        (!('dailyStudyHours' in data) ||
+          (data.dailyStudyHours is number && data.dailyStudyHours >= 0 && data.dailyStudyHours <= 24)) &&
+        (!('preferredLanguage' in data) || data.preferredLanguage in ['en', 'te', 'hi']) &&
+        isValidOptionalString('learningGoals', 0, 500) &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return hasRequiredFields(['uid', 'displayName']) &&
+        hasOnlyAllowedFields(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        isValidString(data.uid, 1, 128) &&
+        data.uid == userId &&
+        isValidString(data.displayName, 1, 100) &&
+        (!('email' in data) || isValidEmail(data.email)) &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidSubject(data) {
+      return hasRequiredFields(['userId', 'name']) &&
+        hasOnlyAllowedFields(['userId', 'name', 'category', 'description', 'isGlobal', 'createdAt', 'updatedAt']) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.name, 1, 120) &&
+        isValidOptionalString('category', 0, 100) &&
+        isValidOptionalString('description', 0, 2000) &&
+        (!('isGlobal' in data) || data.isGlobal is bool) &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidTopic(data) {
+      return hasRequiredFields(['userId', 'subjectId', 'name']) &&
+        hasOnlyAllowedFields([
+          'userId', 'subjectId', 'name', 'difficulty',
+          'knowledgeLevel', 'isGlobal', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.subjectId, 1, 128) &&
+        isValidString(data.name, 1, 120) &&
+        (!('difficulty' in data) || data.difficulty in ['beginner', 'intermediate', 'advanced']) &&
+        (!('knowledgeLevel' in data) || data.knowledgeLevel in ['weak', 'average', 'strong']) &&
+        (!('isGlobal' in data) || data.isGlobal is bool) &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidAssessment(data) {
+      return hasRequiredFields(['userId', 'subjectId', 'title', 'score', 'maxScore']) &&
+        hasOnlyAllowedFields(['userId', 'subjectId', 'title', 'score', 'maxScore', 'createdAt', 'updatedAt']) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.subjectId, 1, 128) &&
+        isValidString(data.title, 1, 200) &&
+        data.score is number &&
+        data.maxScore is number &&
+        data.score >= 0 &&
+        data.maxScore > 0 &&
+        data.score <= data.maxScore &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidStudyPlan(data) {
+      return hasRequiredFields(['userId', 'subjectId', 'title', 'status']) &&
+        hasOnlyAllowedFields(['userId', 'subjectId', 'title', 'status', 'description', 'createdAt', 'updatedAt']) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.subjectId, 1, 128) &&
+        isValidString(data.title, 1, 200) &&
+        data.status in ['active', 'completed', 'archived'] &&
+        isValidOptionalString('description', 0, 2000) &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidLearningProgress(data) {
+      return hasRequiredFields(['userId', 'subjectId', 'percentComplete']) &&
+        hasOnlyAllowedFields(['userId', 'subjectId', 'percentComplete', 'createdAt', 'updatedAt']) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.subjectId, 1, 128) &&
+        data.percentComplete is number &&
+        data.percentComplete >= 0 &&
+        data.percentComplete <= 100 &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidStudyMaterial(data) {
+      return hasRequiredFields(['userId', 'subjectId', 'name', 'downloadUrl', 'storagePath', 'size']) &&
+        hasOnlyAllowedFields(['userId', 'subjectId', 'name', 'downloadUrl', 'storagePath', 'size', 'createdAt', 'updatedAt']) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.subjectId, 1, 128) &&
+        isValidString(data.name, 1, 255) &&
+        isValidHttpsUrl(data.downloadUrl, 2048) &&
+        isValidString(data.storagePath, 1, 512) &&
+        data.size is number &&
+        data.size > 0 &&
+        data.size <= 10485760 &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidStudyPlanDoc(data) {
+      return hasRequiredFields(['userId', 'title', 'mode', 'status']) &&
+        hasOnlyAllowedFields([
+          'userId', 'title', 'mode', 'examDate',
+          'dailyHours', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.title, 1, 200) &&
+        data.mode in ['manual', 'ai', 'adjusted'] &&
+        data.status in ['active', 'completed', 'archived'] &&
+        isValidOptionalString('examDate', 0, 32) &&
+        (!('dailyHours' in data) ||
+          (data.dailyHours is number && data.dailyHours >= 0.5 && data.dailyHours <= 24)) &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidStudySession(data) {
+      return hasRequiredFields(['userId', 'subjectId', 'date', 'startTime', 'endTime', 'priority', 'status']) &&
+        hasOnlyAllowedFields([
+          'userId', 'planId', 'subjectId', 'subjectName',
+          'topicId', 'topicName', 'date', 'startTime', 'endTime',
+          'priority', 'status', 'source', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidOptionalString('planId', 0, 128) &&
+        isValidString(data.subjectId, 1, 128) &&
+        isValidOptionalString('subjectName', 0, 120) &&
+        isValidOptionalString('topicId', 0, 128) &&
+        isValidOptionalString('topicName', 0, 120) &&
+        isValidString(data.date, 10, 10) &&
+        data.date.matches("^\\d{4}-\\d{2}-\\d{2}$") &&
+        isValidString(data.startTime, 5, 5) &&
+        data.startTime.matches("^\\d{2}:\\d{2}$") &&
+        isValidString(data.endTime, 5, 5) &&
+        data.endTime.matches("^\\d{2}:\\d{2}$") &&
+        data.priority in ['high', 'medium', 'low'] &&
+        data.status in ['pending', 'completed', 'missed'] &&
+        (!('source' in data) || data.source in ['manual', 'ai', 'adjusted']) &&
+        isValidOptionalString('notes', 0, 500) &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidAssessmentResult(data) {
+      return hasRequiredFields(['userId', 'assessmentTitle', 'subjectId', 'score', 'maxScore', 'accuracy']) &&
+        hasOnlyAllowedFields([
+          'userId', 'assessmentId', 'assessmentTitle', 'subjectId',
+          'subjectName', 'topicId', 'topicName', 'score',
+          'maxScore', 'accuracy', 'incorrectQuestionNotes', 'questionDetails', 'createdAt'
+        ]) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidOptionalString('assessmentId', 0, 500) &&
+        isValidString(data.assessmentTitle, 1, 200) &&
+        isValidString(data.subjectId, 1, 128) &&
+        isValidOptionalString('subjectName', 0, 500) &&
+        isValidOptionalString('topicId', 0, 500) &&
+        isValidOptionalString('topicName', 0, 500) &&
+        data.score is number &&
+        data.maxScore is number &&
+        data.accuracy is number &&
+        data.score >= 0 &&
+        data.maxScore > 0 &&
+        data.score <= data.maxScore &&
+        data.accuracy >= 0 &&
+        data.accuracy <= 100 &&
+        isValidOptionalString('incorrectQuestionNotes', 0, 500) &&
+        (!('questionDetails' in data) || (data.questionDetails is list && data.questionDetails.size() <= 25)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    function isValidUploadedMaterial(data) {
+      return hasRequiredFields(['userId', 'name', 'cloudinaryPublicId', 'secureUrl', 'fileType', 'sizeBytes']) &&
+        hasOnlyAllowedFields([
+          'userId', 'subjectId', 'subjectName', 'name',
+          'cloudinaryPublicId', 'secureUrl', 'fileType', 'sizeBytes',
+          'extractedText', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidOptionalString('subjectId', 0, 128) &&
+        isValidOptionalString('subjectName', 0, 500) &&
+        isValidString(data.name, 1, 255) &&
+        isValidString(data.cloudinaryPublicId, 1, 512) &&
+        isValidHttpsUrl(data.secureUrl, 2048) &&
+        data.fileType == 'application/pdf' &&
+        data.sizeBytes is number &&
+        data.sizeBytes > 0 &&
+        data.sizeBytes <= 52428800 &&
+        isValidOptionalString('extractedText', 0, 15000) &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidSkill(data) {
+      return hasRequiredFields(['name', 'category']) &&
+        hasOnlyAllowedFields([
+          'name', 'category', 'level', 'roadmapSteps',
+          'miniProjects', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.name, 1, 200) &&
+        isValidString(data.category, 1, 100) &&
+        isValidOptionalString('level', 0, 50) &&
+        (!('roadmapSteps' in data) || (data.roadmapSteps is list && data.roadmapSteps.size() <= 50)) &&
+        (!('miniProjects' in data) || (data.miniProjects is list && data.miniProjects.size() <= 50)) &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidSkillProgress(data) {
+      return hasRequiredFields([
+          'userId', 'skillId', 'skillName', 'category', 'level',
+          'completedSteps', 'totalSteps', 'percentComplete', 'status'
+        ]) &&
+        hasOnlyAllowedFields([
+          'userId', 'skillId', 'skillName', 'category', 'level',
+          'completedSteps', 'totalSteps', 'percentComplete', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.skillId, 1, 128) &&
+        isValidString(data.skillName, 1, 200) &&
+        data.category in ['academic', 'programming', 'technical', 'career'] &&
+        data.level in ['beginner', 'intermediate', 'advanced'] &&
+        data.status in ['in_progress', 'completed'] &&
+        data.completedSteps is number &&
+        data.totalSteps is number &&
+        data.percentComplete is number &&
+        data.completedSteps >= 0 &&
+        data.totalSteps >= 1 &&
+        data.completedSteps <= data.totalSteps &&
+        data.percentComplete >= 0 &&
+        data.percentComplete <= 100 &&
+        hasValidOptionalTimestamps();
+    }
+
+    function isValidNotification(data) {
+      return hasRequiredFields(['userId', 'title', 'message', 'type', 'read']) &&
+        hasOnlyAllowedFields([
+          'userId', 'title', 'message', 'type', 'read',
+          'subjectName', 'topicName', 'scheduledDate', 'scheduledTime',
+          'sendEmail', 'emailStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.title, 1, 120) &&
+        isValidString(data.message, 1, 500) &&
+        data.type in ['reminder', 'assessment', 'system'] &&
+        data.read is bool &&
+        isValidOptionalString('subjectName', 0, 120) &&
+        isValidOptionalString('topicName', 0, 120) &&
+        isValidOptionalString('scheduledDate', 0, 32) &&
+        isValidOptionalString('scheduledTime', 0, 16) &&
+        (!('sendEmail' in data) || data.sendEmail is bool) &&
+        isValidOptionalString('emailStatus', 0, 64) &&
+        hasValidOptionalTimestamps();
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) &&
+        uidUnchanged(userId) &&
+        request.resource.data.role == 'student' &&
+        isValidUser(request.resource.data, userId);
+      allow update: if ((isOwner(userId) &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['uid', 'role', 'createdAt'])) || isAdmin()) &&
+        isValidUser(request.resource.data, userId);
+      allow delete: if isAdmin();
+    }
+
+    match /studentProfiles/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        uidUnchanged(userId) &&
+        isValidStudentProfile(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+        isValidStudentProfile(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+    }
+
+    match /subjects/{subjectId} {
+      allow read: if isDocOwner() ||
+        isAdmin() ||
+        (isAuthenticated() && resource.data.get('isGlobal', false) == true);
+      allow create: if ((isAuthenticated() &&
+        userIdUnchanged() &&
+        request.resource.data.get('isGlobal', false) == false) || isAdmin()) &&
+        isValidSubject(request.resource.data);
+      allow update: if ((isDocOwner() &&
+        request.resource.data.get('isGlobal', false) == false) || isAdmin()) &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidSubject(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /topics/{topicId} {
+      allow read: if isDocOwner() ||
+        isAdmin() ||
+        (isAuthenticated() && resource.data.get('isGlobal', false) == true);
+      allow create: if ((isAuthenticated() &&
+        userIdUnchanged() &&
+        request.resource.data.get('isGlobal', false) == false) || isAdmin()) &&
+        isValidTopic(request.resource.data);
+      allow update: if ((isDocOwner() &&
+        request.resource.data.get('isGlobal', false) == false) || isAdmin()) &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidTopic(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /assessments/{assessmentId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() &&
+        userIdUnchanged() &&
+        isValidAssessment(request.resource.data);
+      allow update: if isDocOwner() &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidAssessment(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /studyPlans/{planId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() &&
+        userIdUnchanged() &&
+        isValidStudyPlan(request.resource.data);
+      allow update: if isDocOwner() &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidStudyPlan(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /learningProgress/{progressId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() &&
+        userIdUnchanged() &&
+        isValidLearningProgress(request.resource.data);
+      allow update: if isDocOwner() &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidLearningProgress(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /studyMaterials/{materialId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() &&
+        userIdUnchanged() &&
+        isValidStudyMaterial(request.resource.data);
+      allow update: if isDocOwner() &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidStudyMaterial(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /study_plans/{planId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() &&
+        userIdUnchanged() &&
+        isValidStudyPlanDoc(request.resource.data);
+      allow update: if isDocOwner() &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidStudyPlanDoc(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /study_sessions/{sessionId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() &&
+        userIdUnchanged() &&
+        isValidStudySession(request.resource.data);
+      allow update: if isDocOwner() &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidStudySession(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /assessment_results/{resultId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() &&
+        userIdUnchanged() &&
+        isValidAssessmentResult(request.resource.data);
+      allow update: if false;
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /uploaded_materials/{materialId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() &&
+        userIdUnchanged() &&
+        isValidUploadedMaterial(request.resource.data);
+      allow update: if (isDocOwner() || isAdmin()) &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidUploadedMaterial(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /skills/{skillId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() &&
+        isValidSkill(request.resource.data);
+      allow update: if isAdmin() &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        isValidSkill(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /skill_progress/{progressId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() &&
+        userIdUnchanged() &&
+        isValidSkillProgress(request.resource.data);
+      allow update: if (isDocOwner() || isAdmin()) &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidSkillProgress(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if ((isAuthenticated() && userIdUnchanged()) || isAdmin()) &&
+        isValidNotification(request.resource.data);
+      allow update: if (isDocOwner() || isAdmin()) &&
+        userIdNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidNotification(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // Default deny all other reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
