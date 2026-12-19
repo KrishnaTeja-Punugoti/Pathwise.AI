@@ -29,6 +29,7 @@ class GenerateQuestionsRequest(BaseModel):
     documentExcerpt: str = ""
     questionType: Literal["mcq", "descriptive", "mixed"] = "mixed"
     count: int = Field(default=4, ge=1, le=25)
+    language: Literal["en", "te", "hi"] = "en"
 
 
 class PracticeQuestion(BaseModel):

@@ -302,6 +302,7 @@ def generate_practice_questions(req: GenerateQuestionsRequest) -> dict:
     client = _get_gemini_client()
     topic_ctx = _resolve_topic_context(req.subjectName, req.topicName, req.subjectTopics)
     basis = req.documentName or topic_ctx
+    lang_name = LANG_NAMES.get(req.language, "English")
 
     if client is not None:
         try:
@@ -312,6 +313,8 @@ def generate_practice_questions(req: GenerateQuestionsRequest) -> dict:
             )
             prompt = (
                 f"Generate exactly {req.count} exam practice questions (type: {req.questionType}) for {basis}.\n"
+                f"Language requirement: Write ALL questions, options, correctAnswer, and explanation strictly in {lang_name} ONLY. "
+                "Do NOT use Urdu, Persian, Arabic, or any other unrequested language.\n"
                 f"{source_text}\n"
                 "Cover all listed topics thoroughly and evenly to prepare the student for an exam.\n"
                 "Return ONLY a JSON array of exactly "

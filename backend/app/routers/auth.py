@@ -1,7 +1,8 @@
 """Authentication verification and registration OTP router."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
+from app.core.rate_limit import limiter
 from app.core.security import get_current_user, require_admin
 from app.schemas.common import AuthUserResponse
 from app.services.email_service import is_smtp_configured, send_otp_email
@@ -20,7 +21,8 @@ class VerifyOtpRequest(BaseModel):
 
 
 @router.post("/send-otp")
-def send_registration_otp(payload: SendOtpRequest) -> dict:
+@limiter.limit("5/minute")
+def send_registration_otp(request: Request, response: Response, payload: SendOtpRequest) -> dict:
     """Generate and email a 5-minute OTP to verify registration email."""
     if not is_smtp_configured():
         raise HTTPException(
@@ -45,7 +47,8 @@ def send_registration_otp(payload: SendOtpRequest) -> dict:
 
 
 @router.post("/verify-otp")
-def verify_registration_otp(payload: VerifyOtpRequest) -> dict:
+@limiter.limit("10/minute")
+def verify_registration_otp(request: Request, response: Response, payload: VerifyOtpRequest) -> dict:
     """Verify the submitted 6-digit registration OTP within its 5-minute window."""
     ok, detail = verify_otp(payload.email, payload.otp)
     if not ok:

@@ -14,6 +14,31 @@ def is_smtp_configured() -> bool:
     return bool(settings.SMTP_USER and settings.SMTP_PASS)
 
 
+def get_reminder_studysync_url() -> str:
+    """Build the StudySync link for reminder emails, requiring HTTPS in production."""
+    base = settings.FRONTEND_URL.rstrip("/")
+    if settings.ENVIRONMENT.lower() == "production" and not base.startswith("https://"):
+        raise ValueError("FRONTEND_URL must use https:// in production.")
+    return f"{base}/student/studysync"
+
+
+def _send_smtp_message(msg: EmailMessage) -> None:
+    """Deliver an EmailMessage via SMTP_SSL (465) or STARTTLS (587/other)."""
+    if settings.SMTP_PORT == 465:
+        with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+            server.login(settings.SMTP_USER, settings.SMTP_PASS)
+            server.send_message(msg)
+        return
+    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+        server.starttls()
+        server.login(settings.SMTP_USER, settings.SMTP_PASS)
+        server.send_message(msg)
+
+
+def _sender_address() -> str:
+    return (settings.SMTP_FROM or settings.SMTP_USER).strip()
+
+
 def send_reminder_email(
     to_email: str,
     title: str,
@@ -27,10 +52,11 @@ def send_reminder_email(
     if not is_smtp_configured() or not to_email:
         return
 
+    sender = _sender_address()
     msg = EmailMessage()
     msg["Subject"] = f"PathWise Study Reminder: {title}"
-    msg["From"] = settings.SMTP_USER
-    msg["Reply-To"] = settings.SMTP_USER
+    msg["From"] = sender
+    msg["Reply-To"] = sender
     msg["To"] = to_email
     msg["Date"] = formatdate(localtime=True)
     body = (
@@ -41,14 +67,10 @@ def send_reminder_email(
         f"- Topic: {topic_name or 'All Topics'}\n"
         f"- Scheduled For: {scheduled_date} {scheduled_time}\n\n"
         f"Notes:\n{message}\n\n"
-        f"Open PathWise to start your session: http://localhost:5173/student/studysync\n"
+        f"Open PathWise to start your session: {get_reminder_studysync_url()}\n"
     )
     msg.set_content(body)
-
-    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
-        server.starttls()
-        server.login(settings.SMTP_USER, settings.SMTP_PASS)
-        server.send_message(msg)
+    _send_smtp_message(msg)
 
 
 def send_otp_email(to_email: str, otp_code: str) -> None:
@@ -56,10 +78,11 @@ def send_otp_email(to_email: str, otp_code: str) -> None:
     if not is_smtp_configured() or not to_email:
         return
 
+    sender = _sender_address()
     msg = EmailMessage()
     msg["Subject"] = "Your PathWise registration code"
-    msg["From"] = settings.SMTP_USER
-    msg["Reply-To"] = settings.SMTP_USER
+    msg["From"] = sender
+    msg["Reply-To"] = sender
     msg["To"] = to_email
     msg["Date"] = formatdate(localtime=True)
     msg.set_content(
@@ -69,11 +92,7 @@ def send_otp_email(to_email: str, otp_code: str) -> None:
         f"If the code expires, click Resend OTP on the registration screen.\n\n"
         f"- PathWise\n"
     )
-
-    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
-        server.starttls()
-        server.login(settings.SMTP_USER, settings.SMTP_PASS)
-        server.send_message(msg)
+    _send_smtp_message(msg)
 
 
 def schedule_reminder_email(

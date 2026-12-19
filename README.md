@@ -1,32 +1,53 @@
-# PathWise AI — Personalized Learning Platform
+# PathWise — AI Personalized Learning Platform
 
-> Understand your weaknesses. Plan your learning. Build your future.
+## Project Structure
 
-## Stack
-- **Frontend:** React.js (JavaScript), Vite, Tailwind CSS, React Router, Recharts, Lucide Icons
-- **Backend:** Python 3.13, FastAPI, Pydantic, Firebase Admin SDK
-- **Database & Auth:** Firebase Authentication (Email/Password + Google Sign-In) & Cloud Firestore (`pathwise-ai-learning-2026`)
-- **File Storage:** Cloudinary (`uploaded_materials` metadata in Firestore)
-- **Languages:** English, Telugu (`తెలుగు`), Hindi (`हिन्दी`)
-
-## Local Development
-
-### 1. Start the FastAPI Backend
-```powershell
-cd backend
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```text
+PathWise/
+├── frontend/          # React 19 + Vite + Tailwind CSS web app (Vercel rootDir: frontend)
+│   ├── src/
+│   ├── public/
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── vercel.json
+│   └── .env.example
+├── backend/           # Python 3.13 + FastAPI REST API (Render rootDir: backend)
+│   ├── app/
+│   ├── scripts/
+│   ├── Dockerfile
+│   ├── .dockerignore
+│   ├── requirements.txt
+│   └── .env.example
+├── database/          # Firebase Firestore & Storage rules and indexes
+│   ├── firestore.rules
+│   ├── firestore.indexes.json
+│   ├── storage.rules
+│   └── README.md
+├── docs/              # Architecture, production runbook & testing reports
+├── firebase.json      # Firebase CLI config (references database/*)
+├── .firebaserc        # Firebase project alias
+└── render.yaml        # Render Blueprint (backend + shared Redis)
 ```
-Swagger docs: `http://127.0.0.1:8000/docs`
 
-### 2. Start the React Frontend
+For full system architecture, API flow diagrams, database schema, and security controls, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Quick Start (Local Development)
+
+### 1. Backend (`http://127.0.0.1:8002`)
 ```powershell
+cd D:\projects\PathWise\backend
+.\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8002
+```
+
+### 2. Frontend (`http://localhost:5173`)
+```powershell
+cd D:\projects\PathWise\frontend
 npm run dev
 ```
-App URL: `http://localhost:5173/`
 
-### 3. Build & Lint
+### 3. Database Rules Deploy (from repo root)
 ```powershell
-npm run build
-npm run lint
+cd D:\projects\PathWise
+npx -y firebase-tools@latest deploy --only firestore:rules,storage --project pathwise-ai-learning-2026
 ```
-"# Pathwise.AI" 
